@@ -51,7 +51,7 @@ test('postgres store tallies stored matches', { skip: !process.env.JUDD_TEST_PG 
 	const mk = (PId, FesTeam, IsWinGame, Paint, FesID = 31) =>
 		store.saveResult({ type: 'splatfest', resultData: { PId, FesID, FesTeam, IsWinGame, Paint, Kill: 5, Death: 3, FesPower: 1500 + PId, MiiName: 'secret', FaceImg: Buffer.from('x') } });
 	for (const r of [mk(1, 0, 1, 100), mk(1, 0, 0, 50), mk(2, 0, 1, 70), mk(3, 1, 1, 10), mk(3, 1, 0, 20), mk(9, 0, 1, 1, 40)]) await r;
-	const server = createApi(store).listen(0);
+	const server = createApi(store, 'test-key').listen(0);
 	const base = `http://127.0.0.1:${server.address().port}`;
 	const get = (p) => new Promise((resolve) => http.get(base + p, (res) => {
 		let body = '';
@@ -65,6 +65,25 @@ test('postgres store tallies stored matches', { skip: !process.env.JUDD_TEST_PG 
 		assert.strictEqual(fest.leader, 0);
 		assert.deepStrictEqual(fest.teams.map((t) => t.wins), [2, 1]);
 		assert.deepStrictEqual(JSON.parse((await get('/api/splatfests')).body).map((f) => f.festId), [40, 31]);
+		const upload = (PId, StartNetworkTime) => store.saveResult({ type: 'splatfest', resultData: {
+			PId, StartNetworkTime, SessionID: 32, FesID: 88, FesTeam: PId > 4 ? 1 : 0,
+			IsWinGame: PId > 4 ? 0 : 1, Paint: 100, Weapon: 101, MemoryHash: 55
+		} });
+		for (let pid = 1; pid <= 8; pid++) await upload(pid, 123);
+		await upload(1, 123);
+		const one = await (await fetch(base + '/api/splatfests/88')).json();
+		assert.strictEqual(one.matches, 1);
+		assert.strictEqual(one.players, 8);
+		assert.deepStrictEqual(one.teams.map(t => [t.matches, t.wins, t.paint]), [[1, 1, 400], [1, 0, 400]]);
+		await upload(1, 124);
+		assert.strictEqual((await store.festGroups())[0].matches, 2);
+		assert.strictEqual((await get('/api/history/1')).status, 401);
+		const response = await fetch(base + '/api/history/1', { headers: { Authorization: 'Bearer test-key' } });
+		assert.strictEqual(response.headers.get('cache-control'), 'no-store');
+		const history = await response.json();
+		assert.strictEqual(history.length, 4);
+		assert.strictEqual(history[0].weapon, 101);
+		assert.ok(!JSON.stringify(history).includes('MemoryHash'));
 		const stored = await store.pool.query('SELECT result_data FROM judd_results LIMIT 1');
 		assert.ok(!('MiiName' in stored.rows[0].result_data) && !('FaceImg' in stored.rows[0].result_data));
 	} finally {

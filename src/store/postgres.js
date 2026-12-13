@@ -46,24 +46,41 @@ function createPostgresStore(url) {
 	// Same shape the Mongo pipelines returned, so tally.shapeFest / shapeFestList work on both.
 	async function teamGroups(festId) {
 		const { rows } = await pool.query(
-			`SELECT fes_team AS _id, count(*)::int AS matches,
-			        count(*) FILTER (WHERE is_win_game = 1)::int AS wins,
+			`SELECT fes_team AS _id, count(DISTINCT battle)::int AS matches,
+			        count(DISTINCT battle) FILTER (WHERE is_win_game = 1)::int AS wins,
 			        coalesce(sum(paint),0)::float8 AS paint, coalesce(sum(kills),0)::float8 AS kills, coalesce(sum(deaths),0)::float8 AS deaths,
 			        count(DISTINCT pid)::int AS players, max(fes_power)::float8 AS "bestPower",
 			        min(created_at) AS first, max(created_at) AS last
-			   FROM judd_results WHERE type = 'splatfest' AND fes_id = $1 GROUP BY fes_team`, [festId]);
+			   FROM judd_battles WHERE fes_id = $1 GROUP BY fes_team`, [festId]);
 		return rows;
 	}
 
 	async function festGroups() {
 		const { rows } = await pool.query(
-			`SELECT fes_id::int AS _id, count(*)::int AS matches, count(DISTINCT pid)::int AS players,
+			`SELECT fes_id::float8 AS _id, count(DISTINCT battle)::int AS matches, count(DISTINCT pid)::int AS players,
 			        min(created_at) AS first, max(created_at) AS last
-			   FROM judd_results WHERE type = 'splatfest' GROUP BY fes_id ORDER BY fes_id DESC`);
+			   FROM judd_battles GROUP BY fes_id ORDER BY fes_id DESC`);
 		return rows;
 	}
 
-	return { kind: 'postgres', pool, connect: migrate, saveResult, teamGroups, festGroups, close: () => pool.end() };
+	async function festival(festId) {
+		const { rows: [total] } = await pool.query(
+			'SELECT count(DISTINCT battle)::int AS matches, count(DISTINCT pid)::int AS players FROM judd_battles WHERE fes_id = $1', [festId]);
+		return total;
+	}
+
+	async function history(pid) {
+		const { rows } = await pool.query(
+			`SELECT created_at AS "uploaded", fes_id::float8 AS "festId", fes_team AS team,
+			        is_win_game = 1 AS won, paint::float8, kills::float8, deaths::float8, fes_power::float8 AS power,
+			        result_data->'Stage' AS stage, result_data->'Weapon' AS weapon,
+			        result_data->'Rank' AS level, result_data->'Udemae' AS rank,
+			        result_data->'Gear_Head' AS head, result_data->'Gear_Clothes' AS clothes, result_data->'Gear_Shoes' AS shoes
+			   FROM judd_battles WHERE pid = $1 ORDER BY created_at DESC, id DESC LIMIT 100`, [pid]);
+		return rows;
+	}
+
+	return { kind: 'postgres', pool, festival, history, connect: migrate, saveResult, teamGroups, festGroups, close: () => pool.end() };
 }
 
 module.exports = { createPostgresStore };

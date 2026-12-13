@@ -22,3 +22,18 @@ through `nn-sssl-dns`; the Wii U patcher does not rewrite this name (it lives in
 
 Upstream stores results only. OpenPak adds an aggregate read API (v0.2.0, `src/tally.js`,
 `src/api.js`) for SplatNet.
+
+## PostgreSQL battle history
+
+For the PostgreSQL deployment, one battle is identified by festival, nonzero
+SessionID and nonzero StartNetworkTime. Keep the first upload per player and
+battle for totals. Rematches need a new start time. If either identifier is
+missing, only identical payload retries with the same digest can be grouped.
+Check this assumption against actual game uploads before certifying scores.
+Legacy Mongo tallies retain their upload-based semantics.
+
+The internal read listener also serves GET /api/history/:pid for OpenSplat.
+Both services need the same random JUDD_HISTORY_KEY, sent as a bearer token.
+Without it, history is disabled. The response is limited to the last 100
+deduplicated reports and excludes names, images, identifiers and network fields.
+Keep this listener off public routes.

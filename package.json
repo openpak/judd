@@ -1,6 +1,6 @@
 {
   "name": "judd",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Multiplayer match results server (OpenPak port of Pretendo Judd)",
   "main": "src/server.js",
   "scripts": {
