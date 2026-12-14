@@ -84,6 +84,25 @@ test('postgres store tallies stored matches', { skip: !process.env.JUDD_TEST_PG 
 		assert.strictEqual(history.length, 4);
 		assert.strictEqual(history[0].weapon, 101);
 		assert.ok(!JSON.stringify(history).includes('MemoryHash'));
+		assert.strictEqual((await get('/api/splatfests/88/participants')).status, 401);
+		const badPart = await fetch(base + '/api/splatfests/abc/participants', { headers: { Authorization: 'Bearer test-key' } });
+		assert.strictEqual(badPart.status, 400);
+		const partRes = await fetch(base + '/api/splatfests/88/participants', { headers: { Authorization: 'Bearer test-key' } });
+		assert.strictEqual(partRes.status, 200);
+		assert.strictEqual(partRes.headers.get('cache-control'), 'no-store');
+		const parts = await partRes.json();
+		assert.strictEqual(parts.festId, 88);
+		assert.strictEqual(parts.namespace, 'wiiu');
+		assert.strictEqual(parts.participants.length, 8);
+		assert.deepStrictEqual(parts.participants[0], { pid: '1', team: 0, matches: 2, wins: 2 });
+		assert.deepStrictEqual(parts.participants.map((p) => p.pid), ['1', '2', '3', '4', '5', '6', '7', '8']);
+		const nokeyServer = createApi(store, '').listen(0);
+		try {
+			const nokeyRes = await fetch(`http://127.0.0.1:${nokeyServer.address().port}/api/splatfests/88/participants`);
+			assert.strictEqual(nokeyRes.status, 503);
+		} finally {
+			nokeyServer.close();
+		}
 		const stored = await store.pool.query('SELECT result_data FROM judd_results LIMIT 1');
 		assert.ok(!('MiiName' in stored.rows[0].result_data) && !('FaceImg' in stored.rows[0].result_data));
 	} finally {

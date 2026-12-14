@@ -2,6 +2,18 @@
 
 The early history is upstream (Pretendo); OpenPak work starts at v0.1.0.
 
+## v0.5.0 - 2026-12-14
+
+- Splatfest participant export on the internal read listener (`JUDD_API_PORT`, Postgres store only):
+  `GET /api/splatfests/:id/participants` (Bearer `JUDD_HISTORY_KEY`, `Cache-Control: no-store`)
+  returns deduplicated per-player participation (`pid`, `team`, `matches`, `wins`) from
+  `judd_battles` for OpenPak Rewards event badge grants.
+
+## v0.4.0 - 2026-12-13
+
+- Deduplicated battle history (`migrations/002_battles.sql` / `judd_battles`) and authenticated
+  `GET /api/history/:pid` for OpenSplat (`JUDD_HISTORY_KEY`).
+
 ## v0.3.0 - 2026-11-06
 
 - Postgres store (card #20): set `JUDD_DATABASE_URL` and match results go to `judd_results`

@@ -80,7 +80,20 @@ function createPostgresStore(url) {
 		return rows;
 	}
 
-	return { kind: 'postgres', pool, festival, history, connect: migrate, saveResult, teamGroups, festGroups, close: () => pool.end() };
+	async function participants(festId) {
+		const { rows } = await pool.query(
+			`SELECT pid::text AS pid,
+			        (array_agg(fes_team ORDER BY created_at DESC, id DESC))[1]::int AS team,
+			        count(DISTINCT battle)::int AS matches,
+			        count(DISTINCT battle) FILTER (WHERE is_win_game = 1)::int AS wins
+			   FROM judd_battles
+			  WHERE fes_id = $1
+			  GROUP BY pid
+			  ORDER BY matches DESC, pid ASC`, [festId]);
+		return rows;
+	}
+
+	return { kind: 'postgres', pool, festival, history, participants, connect: migrate, saveResult, teamGroups, festGroups, close: () => pool.end() };
 }
 
 module.exports = { createPostgresStore };

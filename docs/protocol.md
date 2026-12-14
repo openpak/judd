@@ -32,11 +32,13 @@ missing, only identical payload retries with the same digest can be grouped.
 Check this assumption against actual game uploads before certifying scores.
 Legacy Mongo tallies retain their upload-based semantics.
 
-The internal read listener also serves GET /api/history/:pid for OpenSplat.
-Both services need the same random JUDD_HISTORY_KEY, sent as a bearer token.
-Without it, history is disabled. The response is limited to the last 100
-deduplicated reports and excludes names, images, identifiers and network fields.
-Keep this listener off public routes.
+The internal read listener also serves `GET /api/history/:pid` for OpenSplat and
+`GET /api/splatfests/:id/participants` for Pakka (returning deduplicated
+`{ festId, namespace: "wiiu", participants: [{ pid, team, matches, wins }] }` from
+`judd_battles` with `Cache-Control: no-store`). Both routes require the same random
+`JUDD_HISTORY_KEY` sent as a bearer token (503 when unconfigured or on Mongo, 401 on
+mismatch). `history` is limited to the last 100 deduplicated reports and excludes names,
+images, identifiers and network fields. Keep this listener off public routes.
 
 ## Local upload tests
 
