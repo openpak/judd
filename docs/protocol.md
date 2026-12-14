@@ -4,7 +4,7 @@ Splatoon (`wup-agmj`) uploads one record per player per Splatfest match.
 
 - `POST /post` on `https://wup-agmj.app.nintendo.net`. The title code is the leftmost label
   of the host (`wup-agmj`); an unknown title code is rejected.
-- Body: `multipart/form-data` with the 55 fields in `src/titles/splatoon.js` (numbers as
+- Body: `multipart/form-data` with the 60 fields in `src/titles/splatoon.js` (numbers as
   text, `FaceImg` as a file part). A numeric field may be an empty string, stored as 0.
 - Headers: `X-Boss-Digest` is the lowercase hex SHA-1 of the raw request body and must
   match; `X-Boss-UniqueId` identifies the upload.
@@ -37,3 +37,19 @@ Both services need the same random JUDD_HISTORY_KEY, sent as a bearer token.
 Without it, history is disabled. The response is limited to the last 100
 deduplicated reports and excludes names, images, identifiers and network fields.
 Keep this listener off public routes.
+
+## Local upload tests
+
+Run `npm test` for current multipart fields, a synthetic legacy candidate and
+a bad digest. Only the current shape should be stored. These fixtures do not establish
+which fields a particular game build sends.
+
+Set `JUDD_TEST_DATABASE_URL` to a disposable PostgreSQL URL to run the eight-player
+test. It creates a unique schema and drops it after the run. The listener binds to
+an ephemeral loopback port. Eight reports plus a retry must count as one battle.
+A later start in the same session adds one battle and gives each player two history
+entries. The two sides win once each. Mii names and image bytes must never be stored.
+
+Optionally set `QUAY_UPLOAD_TEST` to the absolute path of Quay's compiled
+`tests/judd_upload.cpp` helper to run the same synthetic posts through its C++ transport.
+The intentionally damaged digest still uses the Node client. No emulator login is needed.
