@@ -49,10 +49,45 @@ app.use((error, request, response, next) => {
 async function main() {
 	await store.connect();
 
-	await app.listen(port);
-	await createApi(store).listen(config.http.apiPort);
+	const game = app.listen(port);
+	const api = createApi(store).listen(config.http.apiPort);
+
+	let stopping = false;
+	function shutdown() {
+		if (stopping) {
+			return;
+		}
+		stopping = true;
+		setTimeout(() => {
+			console.warn('Shutdown deadline reached, closing remaining connections');
+			process.exit(0);
+		}, 6000).unref();
+
+		async function drain() {
+			const pending = [game, api].map(server => new Promise((resolve, reject) => {
+				if (!server) {
+					resolve();
+					return;
+				}
+				server.close(error => error ? reject(error) : resolve());
+			}));
+			await Promise.all(pending);
+			await store.close();
+		}
+
+		drain().then(() => process.exit(0), error => {
+			console.error(error);
+			process.exit(1);
+		});
+	}
+
+	process.on('SIGTERM', shutdown);
+	process.on('SIGINT', shutdown);
 
 	console.log(`Server listening on http://localhost:${port}, read API on ${config.http.apiPort}, store ${store.kind}`);
 }
 
-main().catch(console.error);
+main().catch(error => {
+	console.error(error);
+	process.exit(1);
+});

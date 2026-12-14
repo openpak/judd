@@ -2,6 +2,10 @@
 
 The early history is upstream (Pretendo); OpenPak work starts at v0.1.0.
 
+## v0.5.2 — 2026-12-14
+
+- Handle termination during service restarts. Allow active requests up to six seconds to finish. Long-lived connections can close at the deadline.
+
 ## v0.5.0 - 2026-12-14
 
 - Splatfest participant export on the internal read listener (`JUDD_API_PORT`, Postgres store only):

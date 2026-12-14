@@ -28,3 +28,9 @@ so a match is counted once per player who uploaded it.
 
 Environment configuration, 8 MB body limit (Express' 100 kB default is too small for the face
 image), `x-powered-by` off, tag-driven image release.
+
+## Process termination
+
+Send `SIGTERM` or `SIGINT` and allow at least ten seconds before forcing a stop.
+Allow active requests up to six seconds to finish. Long-lived connections can close at the deadline.
+Check the service logs before retrying interrupted writes.

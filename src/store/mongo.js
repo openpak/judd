@@ -7,6 +7,7 @@ function createMongoStore() {
 	return {
 		kind: 'mongo',
 		connect: () => database.connect(),
+		close: () => database.connection.close(),
 		async saveResult({ type, bossUniqueId, bossDigest, resultData }) {
 			await new SplatfestResult({ type, bossUniqueId, bossDigest, resultData }).save();
 		},
