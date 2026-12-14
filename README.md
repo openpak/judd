@@ -16,6 +16,8 @@ Judd is named after the cat who judges matches in Splatoon. A title is one entry
 
 ## Run
 
+Use Node.js 20.19 or newer for Mongoose 9. Install the locked dependencies with `npm ci` and run `npm test` before starting the server.
+
 ```sh
 cp example.env .env
 npm ci
