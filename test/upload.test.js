@@ -96,3 +96,16 @@ test('eight reporters, a retry and a rematch', { skip: !process.env.JUDD_TEST_DA
 	const { rows } = await store.pool.query("SELECT count(*)::int AS n FROM judd_results WHERE result_data ?| array['FaceImg','MiiName']");
 	assert.equal(rows[0].n, 0);
 });
+
+test('unparsed and empty reports fail before hashing or copying the body', () => {
+	const validate = require('../src/middleware/validate-boss-digest');
+	for (const rawBody of [undefined, Buffer.alloc(0)]) {
+		let sent;
+		const response = {
+			status(code) { assert.equal(code, 500); return this; },
+			send(body) { sent = body; }
+		};
+		validate({ rawBody, headers: {} }, response, () => assert.fail('continued without a body'));
+		assert.equal(sent, 'error');
+	}
+});

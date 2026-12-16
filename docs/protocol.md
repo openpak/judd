@@ -9,6 +9,7 @@ Splatoon (`wup-agmj`) uploads one record per player per Splatfest match.
 - Headers: `X-Boss-Digest` is the lowercase hex SHA-1 of the raw request body and must
   match; `X-Boss-UniqueId` identifies the upload.
 - Answer: `200 success`. Every failure is `500 error`, as the original server did.
+- Empty reports and requests with no parsed body return the same failure before digest validation or storage.
 - Stored in the `results` collection of the `judd` database.
 
 ## Title host
